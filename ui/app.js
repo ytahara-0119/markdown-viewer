@@ -97,7 +97,7 @@ async function openFile(path, { keepScroll = false, anchor = null } = {}) {
   const prevScroll = scroller.scrollTop;
   let rendered;
   try {
-    rendered = await invoke('render_file', { path });
+    rendered = await invoke('render_file', { path, root: state.root ?? undefined });
   } catch (e) {
     if (keepScroll) return; // transient during a save; keep showing the old content
     content.innerHTML = `<p class="error">${escapeHtml(String(e))}</p>`;

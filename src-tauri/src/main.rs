@@ -68,8 +68,9 @@ async fn list_tree(root: String) -> Result<tree::Node, String> {
 }
 
 #[tauri::command]
-async fn render_file(path: String) -> Result<markdown::Rendered, String> {
-    markdown::render_file(Path::new(&path)).map_err(|e| format!("{path}: {e}"))
+async fn render_file(path: String, root: Option<String>) -> Result<markdown::Rendered, String> {
+    let root_path = root.as_deref().map(Path::new);
+    markdown::render_file(Path::new(&path), root_path).map_err(|e| format!("{path}: {e}"))
 }
 
 #[tauri::command]
