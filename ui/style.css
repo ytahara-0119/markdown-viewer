@@ -394,6 +394,21 @@ body.is-empty #progress-bar { display: none; }
 .swatch-rose { background: #b0607a; }
 .swatch-ocean { background: #2772a8; }
 .swatch-mono { background: #707070; }
+.settings-hint { font-weight: 400; text-transform: none; letter-spacing: 0; opacity: .7; }
+.settings-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  font: 11.5px/1.5 var(--font-mono, ui-monospace, monospace);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--foreground);
+  resize: vertical;
+  outline: none;
+}
+.settings-textarea:focus { border-color: var(--primary); }
+.settings-textarea::placeholder { color: var(--muted-foreground); opacity: .6; }
 .settings-toggle-row {
   display: flex;
   align-items: center;

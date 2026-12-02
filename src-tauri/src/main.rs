@@ -67,10 +67,31 @@ async fn list_tree(root: String) -> Result<tree::Node, String> {
     tree::build(Path::new(&root)).map_err(|e| format!("{root}: {e}"))
 }
 
+#[derive(Serialize, Default)]
+struct ProjectConfig {
+    url_prefixes: Vec<String>,
+}
+
 #[tauri::command]
-async fn render_file(path: String, root: Option<String>) -> Result<markdown::Rendered, String> {
+fn read_project_config(root: String) -> ProjectConfig {
+    let config_path = Path::new(&root).join(".folio.json");
+    let Ok(text) = std::fs::read_to_string(&config_path) else {
+        return ProjectConfig::default();
+    };
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return ProjectConfig::default();
+    };
+    let url_prefixes = val.get("urlPrefixes")
+        .and_then(|v| v.as_array())
+        .map(|arr| arr.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+        .unwrap_or_default();
+    ProjectConfig { url_prefixes }
+}
+
+#[tauri::command]
+async fn render_file(path: String, root: Option<String>, url_prefixes: Vec<String>) -> Result<markdown::Rendered, String> {
     let root_path = root.as_deref().map(Path::new);
-    markdown::render_file(Path::new(&path), root_path).map_err(|e| format!("{path}: {e}"))
+    markdown::render_file(Path::new(&path), root_path, &url_prefixes).map_err(|e| format!("{path}: {e}"))
 }
 
 #[tauri::command]
@@ -210,6 +231,7 @@ fn main() {
             resolve_open,
             list_tree,
             render_file,
+            read_project_config,
             watch_root,
             search_files
         ])

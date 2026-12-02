@@ -28,6 +28,7 @@ const state = {
   file: null,
   tree: null,
   expanded: new Set(),
+  urlPrefixes: [],
 };
 
 // ---------- small helpers ----------
@@ -71,12 +72,23 @@ async function openPath(path) {
   else showEmpty();
 }
 
+function parsePrefixes(text) {
+  return text.split('\n').map(s => s.trim()).filter(Boolean);
+}
+
 async function setRoot(root) {
   state.root = root;
   state.expanded = new Set(store.get(`expanded:${root}`, []));
   $('root-name').textContent = basename(root);
   $('root-name').title = root;
   filterEl.value = '';
+  // Load URL prefixes: merge .folio.json (team config) with localStorage (personal)
+  const cfg = await invoke('read_project_config', { root }).catch(() => ({ url_prefixes: [] }));
+  const saved = store.get(`urlPrefixes:${root}`, '');
+  $('url-prefixes').value = saved;
+  const personal = parsePrefixes(saved);
+  const team = cfg.url_prefixes ?? [];
+  state.urlPrefixes = [...new Set([...personal, ...team])];
   await loadTree();
   invoke('watch_root', { root }).catch((e) => console.warn('watch failed', e));
   store.set('lastRoot', root);
@@ -97,7 +109,7 @@ async function openFile(path, { keepScroll = false, anchor = null } = {}) {
   const prevScroll = scroller.scrollTop;
   let rendered;
   try {
-    rendered = await invoke('render_file', { path, root: state.root ?? undefined });
+    rendered = await invoke('render_file', { path, root: state.root ?? undefined, urlPrefixes: state.urlPrefixes });
   } catch (e) {
     if (keepScroll) return; // transient during a save; keep showing the old content
     content.innerHTML = `<p class="error">${escapeHtml(String(e))}</p>`;
@@ -653,6 +665,13 @@ $('scroll-choices').addEventListener('click', (e) => {
   settingsSt.scrollSpeed = parseFloat(btn.dataset.value);
   store.set('scrollSpeed', settingsSt.scrollSpeed);
   updateSettingsUI();
+});
+
+$('url-prefixes').addEventListener('change', () => {
+  if (!state.root) return;
+  const val = $('url-prefixes').value;
+  store.set(`urlPrefixes:${state.root}`, val);
+  state.urlPrefixes = parsePrefixes(val);
 });
 
 scroller.addEventListener('wheel', (e) => {
